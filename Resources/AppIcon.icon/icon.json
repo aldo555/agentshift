@@ -1,0 +1,61 @@
+{
+  "fill": {
+    "solid": "display-p3:0.89000,0.96000,0.10000,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "knob.svg",
+          "name": "knob",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "display-p3:0.89000,0.96000,0.10000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.6
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "specular": true
+    },
+    {
+      "layers": [
+        {
+          "image-name": "weave.svg",
+          "name": "weave",
+          "glass": false
+        },
+        {
+          "image-name": "tape.svg",
+          "name": "tape",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "specular": true
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

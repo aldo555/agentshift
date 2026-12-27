@@ -1,0 +1,38 @@
+name: Something doesn't work
+description: A bug, a wrong number, or words that don't make sense
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot helps. Check it for project names you'd rather not share.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can someone else see it?
+      placeholder: |
+        1. Open Clean up
+        2. Click …
+  - type: input
+    id: version
+    attributes:
+      label: AgentShift version
+      description: In Settings, in the menu under About AgentShift, or with `agentshift version`
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS version
+      placeholder: MacBook Pro M4, macOS 27.2
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `agentshift status`
+      description: Optional. It lists your open threads and projects, so remove what's private.
+      render: text

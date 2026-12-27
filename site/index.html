@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-has="agents">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgentShift: your Mac works two shifts</title>
+<meta name="description" content="A native Mac app that hands your Mac to your coding agents and gives it back. Built for T3 Code. Free and open source.">
+<meta name="theme-color" content="#e2f40a">
+<link rel="canonical" href="https://aldo555.github.io/agentshift/">
+<meta property="og:title" content="Your Mac works two shifts">
+<meta property="og:description" content="AgentShift hands your Mac to your coding agents and gives it back. Built for T3 Code.">
+<meta property="og:image" content="https://aldo555.github.io/agentshift/assets/preview.png">
+<meta property="og:url" content="https://aldo555.github.io/agentshift/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon-128.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" href="assets/mona-wide.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/mona-text.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Mona Sans by GitHub, SIL Open Font License, see assets/mona-sans-license.txt */
+@font-face { font-family: "Mona Wide"; src: url(assets/mona-wide.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Mona Text"; src: url(assets/mona-text.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@property --reach { syntax: "<length>"; inherits: true; initial-value: 3000px; }
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #1e1e1e);
+  --panel: light-dark(#f4f4f4, #292929);
+  --ink: light-dark(#1f1f1f, #ececec);
+  --quiet: light-dark(#646464, #a6a6a6);
+  --bar: light-dark(#5e5e5e, #b4b4b4);
+  --vest: #e2f40a;
+  --vest-ink: #1d1e12;
+  --wide: "Mona Wide", "Arial Black", system-ui, sans-serif;
+}
+@supports (color: color(display-p3 1 1 1)) { :root { --vest: color(display-p3 .89 .96 .1); } }
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.5 "Mona Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+h1, h2, p, ul, figure, blockquote { margin: 0; padding: 0; }
+h1, h2 { font-family: var(--wide); font-weight: 800; text-wrap: balance; }
+ul { list-style: none; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: from-font; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.page { width: min(100% - 3rem, 70rem); margin-inline: auto; }
+
+/* The hero. Yellow means agents have the Mac, here and in the app. */
+.hero { position: relative; isolation: isolate; color: var(--ink); --muted: var(--quiet); transition: color .3s ease-out; }
+.hero .vest { position: absolute; inset: 0 0 7.75rem; z-index: -1; background: var(--vest); }
+[data-has="agents"] .hero { color: var(--vest-ink); --muted: #4d5013; }
+.vest, .photo.shift { clip-path: circle(var(--reach) at var(--x, 70%) var(--y, 40%)); }
+.hero { --reach: 0px; transition: --reach .55s cubic-bezier(.3, .1, .3, 1), color .25s ease-out; }
+[data-has="agents"] .hero { --reach: var(--far, 3000px); transition: --reach .8s cubic-bezier(.25, .5, .4, 1), color .25s ease-out; }
+
+header { display: flex; justify-content: space-between; align-items: center; padding-block: 1.25rem; }
+.name { display: flex; align-items: center; gap: .625rem; font-weight: 600; }
+.name img { display: block; }
+header a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4rem; align-items: start; }
+.pitch { padding-block: 4rem 11rem; }
+.show { padding-top: 3.25rem; }
+h1 { font-size: clamp(2.5rem, 6vw, 4.875rem); line-height: 1; letter-spacing: -.025em; }
+.lead { max-width: 27em; margin-top: 1.75rem; font-size: 1.25rem; line-height: 1.45; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; margin-top: 2.25rem; }
+.button { display: inline-flex; align-items: center; min-height: 3.25rem; padding-inline: 1.6rem; border-radius: 99px; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 1.125rem; text-decoration: none; transition: transform .15s ease-out, background-color .25s ease-out, color .25s ease-out; }
+.button:active { transform: scale(.97); }
+[data-has="agents"] .hero .button { background: var(--vest-ink); color: #fff; }
+.actions a:not(.button) { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 500; }
+.small { margin-top: 1.25rem; font-size: .9375rem; color: var(--muted, var(--quiet)); }
+
+/* The app's window. Two photos, and a real switch where the photo has one. */
+.window { position: relative; container-type: inline-size; max-width: 30rem; width: 100%; margin-inline: auto; aspect-ratio: 640 / 820; border-radius: 4.1% / 3.2%; box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / .09), rgb(255 255 255 / .13)), 0 1.5rem 3.5rem -1rem rgb(0 0 0 / .32), 0 .25rem 1rem rgb(0 0 0 / .08); }
+.photo, .photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.photo.shift { --x: 66%; --y: 26.3%; }
+.switch { position: absolute; left: 17.1%; top: 21.85%; width: 65.8%; height: 8.95%; padding: 0; border: 0; border-radius: 99px; background: none; font: 600 3.04cqw/1 system-ui, sans-serif; color: #1f1f1f; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.tape { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: light-dark(#ededed, #343434); box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .14); }
+.tape::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .35s ease-out; background: linear-gradient(115deg, #ededed, #ccc 22%, #fafafa 42%, #d6d6d6 60%, #f2f2f2 80%, #d1d1d1); }
+.tape::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, rgb(0 0 0 / .08) 0 .75px, transparent .75px 6px), repeating-linear-gradient(-45deg, rgb(0 0 0 / .08) 0 .75px, transparent .75px 6px); }
+.sheen { position: absolute; inset-block: -60%; left: 0; width: 35%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .9), transparent); transform: translateX(-140%) rotate(18deg); }
+[data-has="agents"] .tape::before { opacity: 1; }
+[data-has="agents"] .sheen { transform: translateX(400%) rotate(18deg); transition: transform 1.1s cubic-bezier(.45, 0, .4, 1) .3s; }
+.knob { position: absolute; inset: 8.5% auto 8.5% 1.5%; width: 48.5%; border-radius: inherit; background: light-dark(#fbfbfb, #5a5a5a); box-shadow: 0 .1em .4em rgb(0 0 0 / .18), inset 0 0 0 .5px rgb(0 0 0 / .1), inset 0 .06em 0 rgb(255 255 255 / .35); transition: transform .42s cubic-bezier(.3, 1.25, .5, 1), background-color .25s ease-out; }
+[data-has="agents"] .knob { transform: translateX(100%); background: #1c1c1c; box-shadow: 0 .15em .6em rgb(0 0 0 / .28), inset 0 .05em 0 rgb(255 255 255 / .16); }
+.side { position: absolute; inset-block: 0; display: grid; place-items: center; width: 50%; transition: color .25s ease-out; }
+.side.you { left: 0; color: light-dark(#1f1f1f, #fff); }
+.side.agents { right: 0; color: light-dark(#6e6e6e, #a0a0a0); }
+[data-has="agents"] .side.you { color: #5f5f5f; }
+[data-has="agents"] .side.agents { color: var(--vest); }
+.hint { margin-top: 1.25rem; text-align: center; font-size: .9375rem; color: var(--quiet); }
+
+/* What it does */
+main { display: grid; gap: clamp(4.5rem, 9.5vw, 7.5rem); padding-block: clamp(3.5rem, 7vw, 5.5rem); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 2rem 5rem; align-items: start; }
+h2 { font-size: clamp(1.625rem, 3vw, 2.25rem); line-height: 1.08; letter-spacing: -.02em; }
+.row p { margin-top: 1rem; max-width: 24em; color: var(--quiet); text-wrap: pretty; }
+.crop { overflow: hidden; height: 27rem; padding: 2.5rem 2.5rem 0; border-radius: 1.5rem; background: var(--panel); }
+.crop img { display: block; width: min(100%, 32rem); height: auto; margin-inline: auto; filter: drop-shadow(0 .75rem 1.5rem rgb(0 0 0 / .16)); }
+.bars { display: grid; gap: 1.5rem; }
+.bars li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .5rem 1rem; font-weight: 600; }
+.bars b { font: 800 1.75rem/1 var(--wide); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.bars i { grid-column: 1 / -1; display: block; height: .875rem; border-radius: 0 4px 4px 0; background: var(--bar); }
+figcaption { margin-top: 1.25rem; font-size: .9375rem; color: var(--quiet); }
+.found li { padding-block: .875rem; font-size: 1.25rem; font-weight: 600; border-bottom: 1px solid light-dark(#e7e7e7, #363636); }
+.found li:first-child { padding-top: 0; }
+.found li:last-child { border: 0; }
+.asks { display: grid; gap: .625rem; justify-items: end; }
+.asks li { max-width: 100%; padding: .75rem 1.125rem; border-radius: 1.25rem 1.25rem .375rem; background: var(--panel); font-size: 1.125rem; font-weight: 500; }
+
+.get { padding-block: 1rem 0; }
+.get .actions { margin-top: 1.75rem; }
+.get p { margin-top: 1rem; max-width: 34em; color: var(--quiet); }
+footer { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; padding-block: 2rem calc(2rem + env(safe-area-inset-bottom)); border-top: 1px solid light-dark(#e7e7e7, #363636); font-size: .9375rem; color: var(--quiet); }
+footer a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+footer p { flex: 1 1 20rem; align-self: center; }
+
+@media (hover: hover) { a:not(.button):hover { text-decoration-thickness: 2px; } }
+@media (max-width: 56rem) {
+  .split, .row { grid-template-columns: minmax(0, 1fr); }
+  .split { gap: 0; }
+  .pitch { padding-block: 2rem 3rem; }
+  .show { padding-top: 0; }
+  .hero .vest { bottom: 7.25rem; }
+  .crop { height: 22rem; padding: 1.5rem 1.5rem 0; border-radius: 1.25rem; }
+  .asks { justify-items: start; }
+  .asks li { border-radius: 1.25rem 1.25rem 1.25rem .375rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; transition-delay: 0s !important; } }
+</style>
+</head>
+<body>
+<div class="hero" id="hero">
+  <div class="vest" id="vest"></div>
+  <header class="page">
+    <span class="name"><img src="assets/icon-128.png" alt="" width="36" height="36">AgentShift</span>
+    <a href="https://github.com/aldo555/agentshift">GitHub</a>
+  </header>
+  <div class="page split">
+    <div class="pitch">
+      <h1>Your Mac works two shifts.</h1>
+      <p class="lead">One with you, one with your coding agents. AgentShift closes what agents don’t need, keeps your Mac awake for them, and gives everything back when you return. Built for T3 Code.</p>
+      <p class="actions"><a class="button" href="https://github.com/aldo555/agentshift#install">Get AgentShift</a> <a href="https://github.com/aldo555/agentshift">See the code</a></p>
+      <p class="small">Free and open source. For macOS 26 and later.</p>
+    </div>
+    <div class="show">
+      <div class="window" id="window">
+        <picture class="photo"><source srcset="assets/yours-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/yours-light.webp" width="1280" height="1640" alt="AgentShift says “Otto is yours”, and shows the nine apps a shift would close."></picture>
+        <picture class="photo shift"><source srcset="assets/shift-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/shift-light.webp" width="1280" height="1640" alt="AgentShift says “Otto is on shift”. Nine apps are closed, which freed 8.6 GB of memory and 17% of the processor." fetchpriority="high"></picture>
+        <button class="switch" id="switch" type="button" role="switch" aria-checked="true" aria-label="Agents have this Mac">
+          <span class="tape"><span class="sheen"></span></span><span class="knob"></span><span class="side you" aria-hidden="true">You</span><span class="side agents" aria-hidden="true">Agents</span>
+        </button>
+      </div>
+      <p class="hint">Go on, flip the switch.</p>
+    </div>
+  </div>
+</div>
+
+<main class="page">
+  <section class="row">
+    <div>
+      <h2>Clean up without second thoughts</h2>
+      <p>For everything it finds, AgentShift says what goes, what stays and how it comes back. Only what’s safe is ticked, and anything in use is left alone.</p>
+    </div>
+    <div class="crop"><picture><source srcset="assets/cleanup-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/cleanup-light.webp" width="1280" height="1640" loading="lazy" alt="The Clean up page found 33.9 GB: Xcode build files, pnpm and Yarn downloads, and packages of a project last used 47 days ago."></picture></div>
+  </section>
+
+  <section class="row">
+    <div>
+      <h2>Agents take turns</h2>
+      <p>When they all build and test at the same time, they slow each other down. AgentShift lets only as many heavy jobs run at once as your Mac does well.</p>
+    </div>
+    <figure>
+      <ul class="bars">
+        <li><span>All at once</span><b>88 s</b><i style="width: 100%"></i></li>
+        <li><span>In turns</span><b>16 s</b><i style="width: 18.2%"></i></li>
+      </ul>
+      <figcaption>The same typecheck, started 12 times together on an M4 Max with 36 GB.</figcaption>
+    </figure>
+  </section>
+
+  <section class="row">
+    <div>
+      <h2>Ready for when you’re away</h2>
+      <p>Setup finds what would stop your agents. It fixes what it can, and tells you beforehand what changes and how to undo it.</p>
+    </div>
+    <ul class="found">
+      <li>Stays off after a power cut</li>
+      <li>macOS can restart by surprise</li>
+      <li>Commits stop working after a restart</li>
+      <li>T3 Code doesn’t open after a restart</li>
+    </ul>
+  </section>
+
+  <section class="row">
+    <div>
+      <h2>Or just ask</h2>
+      <p>Everything the app does, an agent in T3 Code can do for you, even from your phone.</p>
+    </div>
+    <ul class="asks">
+      <li>Turn the shift on</li>
+      <li>Keep Raycast open during shifts</li>
+      <li>Is it safe to delete the Yarn downloads?</li>
+      <li>Give me my Mac back</li>
+    </ul>
+  </section>
+
+  <section class="get">
+    <h2>Give it a shift</h2>
+    <p>It’s free, collects nothing, and the code is open. Found a problem, or have an idea? <a href="https://github.com/aldo555/agentshift/issues/new/choose">Open an issue</a>.</p>
+    <p class="actions"><a class="button" href="https://github.com/aldo555/agentshift#install">Get AgentShift</a></p>
+  </section>
+</main>
+
+<footer class="page">
+  <p>An independent project, not made by or affiliated with the makers of T3 Code. MIT license.</p>
+  <a href="https://github.com/aldo555/agentshift/blob/main/docs/details.md">How it works</a>
+  <a href="https://github.com/aldo555/agentshift/blob/main/CHANGELOG.md">What’s new</a>
+  <a href="https://github.com/aldo555/agentshift/blob/main/CONTRIBUTING.md">Contribute</a>
+</footer>
+
+<script>
+// The yellow spreads out from the switch, across the window and the page alike, as it does in the app.
+const root = document.documentElement, hero = document.getElementById("hero"), vest = document.getElementById("vest"), button = document.getElementById("switch");
+function measure() {
+  const v = vest.getBoundingClientRect(), s = button.getBoundingClientRect(), w = document.getElementById("window").getBoundingClientRect();
+  const x = s.left + s.width * .75 - v.left, y = s.top + s.height / 2 - v.top;
+  vest.style.setProperty("--x", x + "px");
+  vest.style.setProperty("--y", y + "px");
+  hero.style.setProperty("--far", Math.ceil(Math.hypot(Math.max(x, v.width - x), Math.max(y, v.height - y, w.bottom - v.top - y)) * 1.2) + "px");
+}
+button.addEventListener("click", () => {
+  const agents = root.dataset.has !== "agents";
+  root.dataset.has = agents ? "agents" : "you";
+  button.setAttribute("aria-checked", agents);
+  document.querySelector('meta[name="theme-color"]').content = agents ? "#e2f40a" : getComputedStyle(document.body).backgroundColor;
+});
+addEventListener("resize", measure);
+measure();
+document.fonts?.ready.then(measure);
+</script>
+</body>
+</html>
