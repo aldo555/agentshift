@@ -68,21 +68,15 @@ struct History: Sendable {
         let old = (try? Data(contentsOf: cache)).flatMap { try? JSONDecoder().decode(Cache.self, from: $0) }.flatMap { $0.version == Self.version ? $0.files : nil } ?? [:]
         let files = found(since: since)
         nonisolated(unsafe) var result: [String: Digest] = [:], changed = old.count != files.count
-        let lock = NSLock(), queue = OperationQueue()
-        // Four at a time leaves room for agents that are working.
-        queue.maxConcurrentOperationCount = 4
-        queue.qualityOfService = .utility
-        // Big ones first, so the last one doesn't keep the others waiting.
-        for f in files.sorted(by: { $0.size > $1.size }) {
-            queue.addOperation {
-                if let known = old[f.path], known.size == f.size, abs(known.modified.timeIntervalSince(f.modified)) < 1 { return lock.withLock { result[f.path] = known } }
-                guard let data = try? Data(contentsOf: URL(filePath: f.path), options: .alwaysMapped) else { return }
-                var digest = data.withUnsafeBytes { f.isCodex ? Self.codex($0) : Self.claude($0) }
-                digest.size = f.size; digest.modified = f.modified
-                lock.withLock { result[f.path] = digest; changed = true }
-            }
+        let lock = NSLock()
+        // Four at a time leaves room for agents that are working. Big ones first, so the last one doesn't keep the others waiting.
+        Parallel.each(files.sorted { $0.size > $1.size }, threads: 4, quality: .utility) { f in
+            if let known = old[f.path], known.size == f.size, abs(known.modified.timeIntervalSince(f.modified)) < 1 { return lock.withLock { result[f.path] = known } }
+            guard let data = try? Data(contentsOf: URL(filePath: f.path), options: .alwaysMapped) else { return }
+            var digest = data.withUnsafeBytes { f.isCodex ? Self.codex($0) : Self.claude($0) }
+            digest.size = f.size; digest.modified = f.modified
+            lock.withLock { result[f.path] = digest; changed = true }
         }
-        queue.waitUntilAllOperationsAreFinished()
         if changed, (try? paths.ensureSupport()) != nil { try? JSONEncoder().encode(Cache(version: Self.version, files: result)).write(to: cache, options: .atomic) }
         return files.compactMap { result[$0.path] }
     }

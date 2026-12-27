@@ -49,11 +49,31 @@ public struct ShellResult: Sendable {
 /// For work that blocks for minutes, such as waiting for someone. On the shared threads, of which a small Mac has few,
 /// it would hold up everything else.
 public final class OwnThread: TaskExecutor {
-    private let queue = DispatchQueue(label: "AgentShift.waiting", attributes: .concurrent)
     public init() {}
     public func enqueue(_ job: consuming ExecutorJob) {
         let job = UnownedJob(job)
-        queue.async { job.runSynchronously(on: self.asUnownedTaskExecutor()) }
+        Thread { job.runSynchronously(on: self.asUnownedTaskExecutor()) }.start()
+    }
+}
+
+/// Goes through a list on a few threads of its own, and returns when all of it is done. An OperationQueue would borrow shared
+/// threads, and on a Mac with three cores those can all be waiting for this very work, so nothing would ever move again.
+enum Parallel {
+    static func each<T>(_ items: [T], threads: Int = 4, quality: QualityOfService = .default, _ work: @escaping (T) -> Void) {
+        nonisolated(unsafe) var next = 0
+        let lock = NSLock(), done = DispatchGroup()
+        for _ in 0..<min(threads, items.count) {
+            done.enter()
+            let thread = Thread {
+                while let i = lock.withLock({ () -> Int? in defer { next += 1 }; return next < items.count ? next : nil }) {
+                    autoreleasepool { work(items[i]) }
+                }
+                done.leave()
+            }
+            thread.qualityOfService = quality
+            thread.start()
+        }
+        done.wait()
     }
 }
 

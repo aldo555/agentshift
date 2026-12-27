@@ -83,18 +83,14 @@ public struct Connectors: Sendable {
     /// Newest first, a few at a time, and stops at the first use.
     static func look(at files: [File], known: [String: Seen]) -> (used: Bool, files: [String: Seen]) {
         nonisolated(unsafe) var result: [String: Seen] = [:], used = false
-        let lock = NSLock(), queue = OperationQueue()
-        queue.maxConcurrentOperationCount = 4
-        for f in files.sorted(by: { $0.modified > $1.modified }) {
-            queue.addOperation {
-                if lock.withLock({ used }) { return }
-                var seen = Seen(size: f.size, modified: f.modified, used: false)
-                if let k = known[f.path], k.used || (k.size == f.size && abs(k.modified.timeIntervalSince(f.modified)) < 1) { seen.used = k.used }
-                else { seen.used = usesConnector(URL(filePath: f.path)) }
-                lock.withLock { result[f.path] = seen; if seen.used { used = true } }
-            }
+        let lock = NSLock()
+        Parallel.each(files.sorted { $0.modified > $1.modified }) { f in
+            if lock.withLock({ used }) { return }
+            var seen = Seen(size: f.size, modified: f.modified, used: false)
+            if let k = known[f.path], k.used || (k.size == f.size && abs(k.modified.timeIntervalSince(f.modified)) < 1) { seen.used = k.used }
+            else { seen.used = usesConnector(URL(filePath: f.path)) }
+            lock.withLock { result[f.path] = seen; if seen.used { used = true } }
         }
-        queue.waitUntilAllOperationsAreFinished()
         return (used, result)
     }
 

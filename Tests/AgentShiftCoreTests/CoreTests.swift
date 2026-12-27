@@ -54,10 +54,23 @@ struct ShellTests {
     /// Every shared thread is taken here, as on a Mac full of agents. An empty answer would make a folder in Git look deletable.
     @Test func neverLosesOutputOnABusyMac() {
         let stop = DispatchSemaphore(value: 0), busy = 600
-        for _ in 0..<busy { DispatchQueue.global(qos: .utility).async { stop.wait() } }
+        for i in 0..<busy { DispatchQueue.global(qos: i.isMultiple(of: 2) ? .utility : .default).async { stop.wait() } }
         defer { for _ in 0..<busy { stop.signal() } }
         for _ in 0..<5 { #expect(Shell.run("/bin/echo", ["hello"]).output == "hello\n") }
         #expect(Shell.run("/bin/sh", ["-c", "echo first; sleep 30 & exit 0"]).output == "first\n", "a program it left behind keeps the pipe open")
+    }
+
+    /// A Mac with three cores ran out of shared threads here and then waited forever.
+    @Test func readsInParallelOnABusyMac() {
+        let stop = DispatchSemaphore(value: 0), busy = 600
+        for _ in 0..<busy { DispatchQueue.global().async { stop.wait() } }
+        defer { for _ in 0..<busy { stop.signal() } }
+        let finished = DispatchSemaphore(value: 0), lock = NSLock()
+        nonisolated(unsafe) var seen: [Int] = []
+        Thread { Parallel.each(Array(0..<200)) { n in lock.withLock { seen.append(n) } }; finished.signal() }.start()
+        #expect(finished.wait(timeout: .now() + 10) == .success)
+        #expect(lock.withLock { seen.sorted() } == Array(0..<200))
+        Parallel.each([Int]()) { _ in Issue.record("nothing to do") }
     }
 }
 
@@ -681,6 +694,8 @@ struct MCPTests {
         let next = turns.wait(job, longest: 0.5, memoryIsLow: { false })
         #expect(next.place != nil)
         close(b.place!); close(next.place!)
+        // A program another test starts at this very moment holds the places a fraction of a millisecond longer.
+        for _ in 0..<100 where !turns.running().isEmpty { usleep(10_000) }
         #expect(turns.running().isEmpty)
     }
 

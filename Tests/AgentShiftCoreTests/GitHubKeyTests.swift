@@ -133,7 +133,9 @@ struct GitHubKeyTests: Sendable {
         let projects = [try project("app", "git@github.com:me/app.git")], maker = maker
         try write("", github + "/never")
         let work = Task.detached(executorPreference: OwnThread()) { try maker.setUp(projects: projects) { _ in } }
-        while signInFolder.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        // Never forever: if setting up fails before it signs in, the test has to say so.
+        for _ in 0..<600 where signInFolder.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(!signInFolder.isEmpty)
         let start = Date()
         work.cancel()
         await #expect(throws: CancellationError.self) { try await work.value }
