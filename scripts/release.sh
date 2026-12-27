@@ -13,13 +13,15 @@ version=$(sed -n 's/.*version = "\(.*\)".*/\1/p' Sources/AgentShiftCore/Support.
 tag="v$version"
 identity=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)
 notes=$(awk -v v="## $version" '$0 == v || index($0, v " ") == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md)
+# In the login keychain, because the default one can't be read while the screen is locked.
+notary=(--keychain-profile agentshift --keychain "$HOME/Library/Keychains/login.keychain-db")
 key() { security find-generic-password -s "AgentShift updates" -a eddsa -w; }
 
 [[ -n "${notes//[[:space:]]/}" ]] || stop "CHANGELOG.md has nothing under \"## $version\"."
 key >/dev/null 2>&1 || stop "the key that signs updates isn’t in this Mac’s keychain."
 if [[ $try == 0 ]]; then
   [[ -n "$identity" ]] || stop "this Mac has no Developer ID Application certificate."
-  xcrun notarytool history --keychain-profile agentshift >/dev/null 2>&1 || stop "Apple’s notary service doesn’t accept the saved sign-in called agentshift."
+  xcrun notarytool history "${notary[@]}" >/dev/null 2>&1 || stop "Apple’s notary service doesn’t accept the saved sign-in called agentshift."
   [[ "$(git branch --show-current)" == main ]] || stop "releases are made from main."
   [[ -z "$(git status --porcelain)" ]] || stop "there are changes that aren’t committed."
   git fetch -q origin main --tags
@@ -40,9 +42,9 @@ dmg="$work/feed/AgentShift.dmg"
 notarize() {
   [[ $try == 0 ]] || return 0
   echo "Apple is checking $(basename "$1")"
-  local answer; answer=$(xcrun notarytool submit "$1" --keychain-profile agentshift --wait --output-format json)
+  local answer; answer=$(xcrun notarytool submit "$1" "${notary[@]}" --wait --output-format json)
   if [[ "$(plutil -extract status raw -o - - <<<"$answer")" != Accepted ]]; then
-    xcrun notarytool log "$(plutil -extract id raw -o - - <<<"$answer")" --keychain-profile agentshift >&2 || true
+    xcrun notarytool log "$(plutil -extract id raw -o - - <<<"$answer")" "${notary[@]}" >&2 || true
     stop "Apple didn’t accept it."
   fi
 }

@@ -14,10 +14,12 @@ The website always links to the newest release, so it needs no change. Installed
 
 ## Once per Mac
 
-- **A Developer ID Application certificate**, so macOS opens the app on other Macs. In Xcode > Settings > Accounts > Manage Certificates, click + and choose Developer ID Application. It needs a paid Apple Developer account. The name on the account is visible in the app's signature.
+- **A Developer ID Application certificate**, so macOS opens the app on other Macs. In Xcode > Settings > Accounts > Manage Certificates, click + and choose Developer ID Application. It needs a paid Apple Developer account, and only the Account Holder can create one. The name on the account is visible in the app's signature.
+  If Xcode says you aren't the Account Holder although you are, use a certificate signing request on [Apple's website](https://developer.apple.com/account/resources/certificates/add) instead.
+  The certificate lasts about a year. Copies people already have keep working after that, but a new release needs a new certificate.
 - **A sign-in for Apple's notary service**, saved as `agentshift`:
-  `xcrun notarytool store-credentials agentshift --apple-id … --team-id …`
-  It asks for an app-specific password from [account.apple.com](https://account.apple.com).
+  `xcrun notarytool store-credentials agentshift --keychain ~/Library/Keychains/login.keychain-db --apple-id … --team-id …`
+  It asks for an app-specific password from [account.apple.com](https://account.apple.com). In the login keychain, releases also work while the screen is locked.
 - **The key that signs updates**, in the keychain as "AgentShift updates". Its public half is in `scripts/build-app.sh`. Keep a copy of the private half in a password manager.
 
-If the update key is ever lost, make a new one and release with the same Developer ID certificate. Sparkle accepts a new key as long as the certificate stays the same. If both change at once, everyone has to download the app again.
+If the update key is ever lost, make a new one and release with a certificate from the same developer account. Sparkle accepts a new key as long as the account stays the same, and a renewed certificate counts as the same. If the key and the account change at once, everyone has to download the app again.

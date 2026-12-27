@@ -10,7 +10,7 @@ It's a small native Mac app, built for [T3 Code](https://t3.codes). [See the web
 
 ## Install
 
-The first signed download is almost ready, and will be on the [releases page](https://github.com/aldo555/agentshift/releases). Until then, [build it yourself](#build-it-yourself), which takes about a minute.
+[Download AgentShift](https://github.com/aldo555/agentshift/releases/latest/download/AgentShift.dmg), open it and drag the app into Applications. It updates itself from then on.
 
 AgentShift needs macOS 26 or later. It's free, and it doesn't collect anything.
 
