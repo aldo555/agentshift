@@ -8,7 +8,9 @@ let package = Package(
         .executable(name: "AgentShiftApp", targets: ["AgentShiftApp"]),
         .executable(name: "agentshift", targets: ["agentshift"]),
     ],
-    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.1")],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.1"),
+    ],
     targets: [
         .target(name: "AgentShiftCore", linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "AgentShiftApp", dependencies: ["AgentShiftCore", .product(name: "Sparkle", package: "Sparkle")]),

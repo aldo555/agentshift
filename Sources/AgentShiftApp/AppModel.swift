@@ -149,6 +149,8 @@ final class AppModel {
     func start() {
         watchForChanges()
         updates?.start(automatic: preferences.installUpdates)
+        // An agent may have turned it on while the app was closed.
+        if preferences.lowDiskAlert { allowAlerts() }
         Task {
             await refresh()
             await finishEarlierSession()
@@ -607,10 +609,11 @@ final class AppModel {
         updateAwake()
         updates?.setAutomatic(preferences.installUpdates)
         if !preferences.pausePhotoAnalysis, old.pausePhotoAnalysis { try? modes.continueJobs() }
-        if preferences.lowDiskAlert, !old.lowDiskAlert {
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-        }
+        if preferences.lowDiskAlert, !old.lowDiskAlert { allowAlerts() }
     }
+
+    /// macOS asks once, and remembers the answer.
+    private func allowAlerts() { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in } }
 
     private func show(_ error: Error, _ title: String) { message = Message(title: title, text: error.localizedDescription) }
 }
