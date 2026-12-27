@@ -46,6 +46,17 @@ public struct ShellResult: Sendable {
     public var ok: Bool { status == 0 && !timedOut }
 }
 
+/// For work that blocks for minutes, such as waiting for someone. On the shared threads, of which a small Mac has few,
+/// it would hold up everything else.
+public final class OwnThread: TaskExecutor {
+    private let queue = DispatchQueue(label: "AgentShift.waiting", attributes: .concurrent)
+    public init() {}
+    public func enqueue(_ job: consuming ExecutorJob) {
+        let job = UnownedJob(job)
+        queue.async { job.runSynchronously(on: self.asUnownedTaskExecutor()) }
+    }
+}
+
 public enum Shell {
     /// Runs a tool without a shell, so arguments are never re-interpreted.
     @discardableResult

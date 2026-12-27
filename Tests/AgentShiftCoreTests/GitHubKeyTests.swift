@@ -132,7 +132,7 @@ struct GitHubKeyTests: Sendable {
     @Test func cancelStopsTheWait() async throws {
         let projects = [try project("app", "git@github.com:me/app.git")], maker = maker
         try write("", github + "/never")
-        let work = Task.detached { try maker.setUp(projects: projects) { _ in } }
+        let work = Task.detached(executorPreference: OwnThread()) { try maker.setUp(projects: projects) { _ in } }
         while signInFolder.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
         let start = Date()
         work.cancel()

@@ -526,7 +526,7 @@ final class AppModel {
         keyStep = .working("Making a key")
         let paths = paths
         keyTask = Task {
-            let work = Task.detached {
+            let work = Task.detached(executorPreference: OwnThread()) {
                 try GitHubKey(paths: paths).setUp(projects: T3Code(paths: paths).snapshot().projects) { step in Task { @MainActor in if AppModel.shared.keyStep != nil { AppModel.shared.keyStep = step } } }
             }
             do {
