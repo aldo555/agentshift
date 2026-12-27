@@ -3,6 +3,8 @@ updates:
   - package-ecosystem: swift
     directory: /
     schedule: { interval: monthly }
+    commit-message: { prefix: Update }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    commit-message: { prefix: Update }

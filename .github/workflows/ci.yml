@@ -10,15 +10,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
+    name: Test and build
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - run: swift test
-  build:
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
       - run: scripts/build-app.sh
       - run: dist/AgentShift.app/Contents/Helpers/agentshift version
